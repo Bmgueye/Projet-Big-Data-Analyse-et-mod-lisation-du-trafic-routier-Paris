@@ -1,0 +1,99 @@
+### Mise en place de l'architecture de stockage
+
+Pour ce projet, nous avons mis en place une architecture de stockage et de traitement combinant MongoDB Atlas, Google Drive et Google Colab.
+
+Cette architecture répond à une contrainte principale : gérer efficacement des données de différentes natures et de volumes très variables.
+
+Les données issues de Paris Open Data sont extraites à l'aide de Python, puis réparties entre deux espaces de stockage complémentaires :
+
+- **MongoDB Atlas** accueille les données descriptives et géographiques : référentiel routier, chantiers à Paris, chantiers perturbants et événements de circulation. Ces informations sont organisées dans quatre collections au sein de la base `observatoire_mobilite_paris`.
+- **Google Drive** accueille les données volumineuses de comptages routiers, stockées au format Parquet. Ce choix permet de conserver les 29,19 millions de mesures de circulation dans un format adapté au traitement analytique.
+
+**Google Colab** constitue l'environnement central de traitement. Il permet de récupérer les données depuis MongoDB Atlas et Google Drive, puis de les exploiter avec Python, PySpark et Shapely.
+
+Les traitements comprennent le nettoyage, le contrôle qualité, les transformations géographiques, les jointures spatiales et temporelles ainsi que la construction du modèle dimensionnel.
+
+Enfin, les données transformées sont exportées au format Parquet dans Google Drive. Elles sont organisées autour d'une table de faits, de cinq dimensions et de trois tables de liaison, puis préparées pour leur exploitation avec Python/Folium, Power BI et QGIS.
+
+Cette architecture permet ainsi de séparer le stockage des données descriptives du stockage des données volumineuses, tout en centralisant les traitements dans un environnement unique.
+
+
+## 3. Architecture de stockage et de traitement
+
+L'architecture repose sur trois composants principaux : MongoDB Atlas, Google Drive et Google Colab.
+
+Les données sont extraites depuis Paris Open Data avec Python, puis réparties entre MongoDB Atlas pour les données descriptives et Google Drive pour les mesures volumineuses au format Parquet.
+
+Google Colab centralise ensuite les traitements avec PySpark et Shapely. Les résultats sont exportés dans Google Drive pour leur exploitation avec Python/Folium, Power BI et QGIS.
+
+```mermaid
+flowchart TB
+
+    A["PARIS OPEN DATA<br/>5 jeux de données<br/>API publiques"]
+
+    B["PYTHON<br/>Extraction et ingestion"]
+
+    A --> B
+
+    subgraph STOCKAGE["1. COUCHE DE STOCKAGE"]
+        direction LR
+
+        C[("MONGODB ATLAS<br/><br/>Base : observatoire_mobilite_paris<br/><br/>Référentiel routier<br/>Chantiers à Paris<br/>Chantiers perturbants<br/>Événements de circulation")]
+
+        D[("GOOGLE DRIVE<br/><br/>Données brutes<br/><br/>Comptages routiers<br/>Format Parquet")]
+    end
+
+    B -->|"Données descriptives et géographiques"| C
+    B -->|"Mesures de trafic volumineuses"| D
+
+    subgraph TRAITEMENT["2. COUCHE DE TRAITEMENT"]
+        E["GOOGLE COLAB<br/><br/>Python + PySpark + Shapely<br/><br/>Chargement des données<br/>Nettoyage et contrôle qualité<br/>Jointures spatiales et temporelles<br/>Modélisation dimensionnelle"]
+    end
+
+    C -->|"Lecture des collections"| E
+    D -->|"Lecture des fichiers Parquet"| E
+
+    F[("GOOGLE DRIVE<br/><br/>Données transformées<br/>Format Parquet")]
+
+    E -->|"Export des tables"| F
+
+    subgraph MODELE["3. MODÈLE DE DONNÉES"]
+        direction LR
+        G["FACT_TRAFFIC"]
+        H["DIMENSIONS<br/>5 tables"]
+        I["TABLES DE LIAISON<br/>3 tables"]
+    end
+
+    F --> G
+    F --> H
+    F --> I
+
+    subgraph EXPLOITATION["4. COUCHE D'EXPLOITATION"]
+        J["PYTHON / FOLIUM<br/>Cartographie interactive"]
+        K["POWER BI<br/>Tableaux de bord"]
+        L["QGIS<br/>Analyse géographique"]
+    end
+
+    G --> J
+    H --> J
+    I --> J
+
+    G --> K
+    H --> K
+    I --> K
+
+    G --> L
+    H --> L
+
+    classDef source fill:#E8F1FB,stroke:#3674A5,color:#173B5E,stroke-width:2px;
+    classDef storage fill:#E6F4EA,stroke:#368653,color:#194D2B,stroke-width:2px;
+    classDef processing fill:#FFF2D8,stroke:#D69B28,color:#704D0B,stroke-width:2px;
+    classDef model fill:#EEE8FA,stroke:#8061AD,color:#402B65,stroke-width:2px;
+    classDef output fill:#FCE8E6,stroke:#C45D55,color:#762D28,stroke-width:2px;
+
+    class A,B source;
+    class C,D,F storage;
+    class E processing;
+    class G,H,I model;
+    class J,K,L output;
+```
