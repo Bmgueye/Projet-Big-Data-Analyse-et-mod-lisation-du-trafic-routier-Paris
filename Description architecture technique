@@ -1,0 +1,19 @@
+### Mise en place de l'architecture de stockage
+
+Pour ce projet, nous avons mis en place une architecture de stockage et de traitement combinant MongoDB Atlas, Google Drive et Google Colab.
+
+Cette architecture répond à une contrainte principale : gérer efficacement des données de différentes natures et de volumes très variables.
+
+Les données issues de Paris Open Data sont extraites à l'aide de Python, puis réparties entre deux espaces de stockage complémentaires :
+
+- **MongoDB Atlas** accueille les données descriptives et géographiques : référentiel routier, chantiers à Paris, chantiers perturbants et événements de circulation. Ces informations sont organisées dans quatre collections au sein de la base `observatoire_mobilite_paris`.
+- **Google Drive** accueille les données volumineuses de comptages routiers, stockées au format Parquet. Ce choix permet de conserver les 29,19 millions de mesures de circulation dans un format adapté au traitement analytique.
+
+**Google Colab** constitue l'environnement central de traitement. Il permet de récupérer les données depuis MongoDB Atlas et Google Drive, puis de les exploiter avec Python, PySpark et Shapely.
+
+Les traitements comprennent le nettoyage, le contrôle qualité, les transformations géographiques, les jointures spatiales et temporelles ainsi que la construction du modèle dimensionnel.
+
+Enfin, les données transformées sont exportées au format Parquet dans Google Drive. Elles sont organisées autour d'une table de faits, de cinq dimensions et de trois tables de liaison, puis préparées pour leur exploitation avec Python/Folium, Power BI et QGIS.
+
+Cette architecture permet ainsi de séparer le stockage des données descriptives du stockage des données volumineuses, tout en centralisant les traitements dans un environnement unique.
+
