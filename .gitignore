@@ -1,0 +1,47 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Large data and derived exports
+data/raw/*
+data/processed/*
+data/samples/*
+!data/raw/README.md
+!data/processed/README.md
+!data/samples/README.md
+*.parquet
+*.csv
+*.tsv
+*.geojson
+*.shp
+*.shx
+*.dbf
+*.prj
+*.gpkg
+*.gdb/
+
+# IDE / OS
+.DS_Store
+.vscode/
+.idea/
+
+# Local BI exports
+*.pbix
+*.pbit
