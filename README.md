@@ -1,375 +1,123 @@
-# Projet Big Data — Analyse et modélisation du trafic routier à Paris
-
-## 1. Présentation du projet
+# Observatoire de la mobilité urbaine à Paris — Projet Big Data
 
 **Titre :** Analyse et modélisation du trafic routier à Paris à partir des données de circulation et des perturbations urbaines.
 
-### Objectif
+Ce projet exploite les données ouvertes de la Ville de Paris pour analyser la circulation routière et étudier les associations spatiales et temporelles entre mesures de trafic, chantiers et événements de circulation.
 
-Ce projet consiste à exploiter les données ouvertes de la Ville de Paris afin d'étudier la circulation routière et d'analyser les liens spatiaux et temporels entre le trafic, les chantiers et les événements susceptibles de perturber la circulation.
+> **État du projet au 9 décembre 2026 :** les lots 1 à 6 sont terminés selon l'avancement confirmé. Les analyses SIG complémentaires et la documentation/soutenance restent à finaliser ou à confirmer.
 
-Les principaux objectifs sont :
-- Collecter et centraliser plusieurs sources de données ouvertes.
-- Préparer et nettoyer les données de circulation.
-- Exploiter les informations géographiques des tronçons routiers, des chantiers et des événements.
-- Réaliser des jointures spatiales et temporelles.
-- Construire un modèle de données analytique.
-- Préparer les données pour leur exploitation avec Python, Power BI et QGIS.
+## Objectifs
+- Collecter et préparer cinq jeux de données issus de Paris Open Data.
+- Stocker les données descriptives dans MongoDB Atlas et les mesures volumineuses au format Parquet.
+- Traiter les données avec Python, PySpark et des bibliothèques géospatiales.
+- Construire un modèle dimensionnel composé d'une table de faits, de cinq dimensions et de trois tables de liaison.
+- Importer les fichiers Parquet dans Databricks et créer les tables Delta.
+- Connecter Power BI à Databricks et exploiter le modèle pour réaliser les tableaux de bord.
+- Compléter la valorisation géographique avec Folium et QGIS.
 
-## 2. Sources de données
+## Architecture technique en six étapes
+1. **Sources :** cinq jeux de données Paris Open Data accessibles par API.
+2. **Extraction et stockage :** Python pour l'extraction ; MongoDB Atlas pour les référentiels, chantiers et événements ; Google Drive pour les données volumineuses au format Parquet.
+3. **Traitement :** Google Colab, Python, PySpark, PyArrow, Shapely et STRtree pour le chargement, le nettoyage, les transformations géographiques et temporelles, les jointures et la modélisation.
+4. **Données transformées :** modèle dimensionnel exporté au format Parquet sur Google Drive.
+5. **Intégration et mise à disposition :** Databricks, workflow `default`, import des fichiers Parquet et création des neuf tables Delta.
+6. **Exploitation :** connexion Databricks–Power BI et réalisation des dashboards ; exploitation SIG complémentaire avec Folium et QGIS.
 
-Les données proviennent de cinq jeux de données issus de la plateforme Paris Open Data.
+Voir [docs/architecture.md](docs/architecture.md) pour le détail de chaque étape.
 
-| Jeu de données | Description |
-|---|---|
-| `referentiel-comptages-routiers` | Référentiel des tronçons routiers et de leurs géométries |
-| `comptages-routiers-permanents` | Mesures horaires de circulation : débit, densité et état du trafic |
-| `circulation_evenement` | Événements de circulation : accidents, fermetures et travaux |
-| `chantiers-perturbants` | Chantiers susceptibles de perturber la circulation |
-| `chantiers-a-paris` | Emprises géographiques des chantiers parisiens |
+## Sources de données
+| Jeu de données | Rôle | Volume indiqué dans le bilan technique |
+|---|---|---:|
+| `referentiel-comptages-routiers` | Référentiel des tronçons et géométries routières | 3 348 tronçons |
+| `comptages-routiers-permanents` | Mesures horaires de circulation | 29 190 336 mesures |
+| `circulation_evenement` | Événements pouvant perturber la circulation | 99 enregistrements |
+| `chantiers-perturbants` | Chantiers perturbants | 87 enregistrements |
+| `chantiers-a-paris` | Emprises géographiques des chantiers | 5 602 emprises |
 
-### Volumétrie des données collectées
+La période couverte par les mesures chargées dans la table de faits va du **1er octobre 2025 au 27 novembre 2026**. Voir [docs/data_sources.md](docs/data_sources.md).
 
-| Source | Nombre d'enregistrements |
-|---|---:|
-| Référentiel routier | 3 348 |
-| Comptages routiers permanents | 29 190 336 mesures |
-| Chantiers à Paris | 5 602 |
-| Chantiers perturbants | 87 |
-| Événements de circulation | 99 |
+## Architecture de stockage
+- **MongoDB Atlas :** base `observatoire_mobilite_paris`, avec quatre collections : `referentiel_routier`, `chantiers_a_paris`, `chantiers_perturbants` et `evenements_circulation`.
+- **Google Drive :** stockage des fichiers Parquet bruts et transformés.
+- **Databricks :** couche d'intégration et de mise à disposition des données analytiques sous forme de tables Delta.
+- **Power BI :** connexion directe à Databricks pour exploiter le modèle et construire les tableaux de bord.
 
-La période couverte par les mesures de circulation va du **1er octobre 2025 au 27 novembre 2026**.
+Les 29 millions de mesures horaires ont été conservées hors de MongoDB afin d'utiliser un format adapté aux traitements analytiques volumineux.
 
-Les extractions ont été réalisées à partir des API de Paris Open Data.
+## Modèle dimensionnel
+| Table | Type | Lignes indiquées dans le bilan |
+|---|---|---:|
+| `FACT_TRAFFIC` | Table de faits | 29 190 336 |
+| `DIM_TRONCON` | Dimension | 3 348 |
+| `DIM_DATE` | Dimension | 424 |
+| `DIM_CHANTIER_PARIS` | Dimension | 5 602 |
+| `DIM_CHANTIER_PERTURBANT` | Dimension | 87 |
+| `DIM_EVENEMENT` | Dimension | 99 |
+| `BRIDGE_TRAFIC_CHANTIERS` | Table de liaison | 852 867 |
+| `BRIDGE_TRAFIC_CHANTIERS_PERTURBANTS` | Table de liaison | 225 476 |
+| `BRIDGE_TRAFIC_EVENEMENTS` | Table de liaison | 195 288 |
 
-## 3. Architecture technique
+Voir [docs/data_model.md](docs/data_model.md) pour le détail du modèle.
 
-L'architecture repose sur plusieurs technologies complémentaires afin de gérer les différents volumes et types de données.
+## Résultats techniques obtenus
+- Extraction des cinq sources Paris Open Data.
+- Alimentation de quatre collections MongoDB Atlas.
+- Chargement, nettoyage et contrôle qualité des mesures avec PySpark.
+- Normalisation des géométries en Lambert 93 (EPSG:2154) pour les calculs métriques.
+- Jointures spatiales et temporelles entre le trafic, les tronçons, les chantiers et les événements.
+- Construction et export des neuf tables du modèle dimensionnel au format Parquet.
+- Import des fichiers Parquet dans Databricks avec le workflow `default` et création des tables Delta.
+- Connexion de Power BI à Databricks et réalisation des dashboards.
 
-### Technologies utilisées
+## Contrôles qualité et limites méthodologiques
+Les contrôles rapportés sur `FACT_TRAFFIC` comprennent 29 190 336 mesures, 29 190 336 clés `cle_mesure` distinctes et aucune clé nulle. Le bilan technique relève notamment 45,43 % de valeurs `q` manquantes, 42,85 % de valeurs `k` manquantes et environ 1,10 % de mesures sans géométrie de référence.
 
-| Technologie | Utilisation |
-|---|---|
-| Python | Extraction, préparation et traitements complémentaires |
-| PySpark | Traitement et transformation des données volumineuses |
-| MongoDB Atlas | Stockage des référentiels, chantiers et événements |
-| Google Colab | Environnement d'exécution des traitements |
-| Google Drive | Stockage des fichiers Parquet |
-| PyArrow | Contrôle des fichiers Parquet et concaténation des fichiers mensuels |
-| Shapely | Manipulation géométrique et jointures spatiales |
-| STRtree | Indexation spatiale et accélération des recherches d'intersections |
-| Power BI | Visualisation et analyse décisionnelle envisagées |
-| QGIS | Exploitation et représentation cartographique envisagées |
+Précautions à conserver :
+- Les valeurs manquantes de `q` et `k` ne doivent pas être remplacées par zéro.
+- Les 38 tronçons non retrouvés dans le référentiel ont été identifiés et conservés dans les mesures.
+- Les données de chantiers et d'événements ne constituent pas nécessairement un historique exhaustif.
+- Une association spatiale et temporelle ne démontre pas à elle seule une causalité entre perturbation et congestion.
+- Les tables de liaison peuvent créer plusieurs associations pour une même mesure : éviter les doubles comptages dans les agrégations.
+- Vérifier la présence et la cohérence de `cle_date` dans les trois tables de liaison de la version Delta finale ; le bilan technique du 3 décembre signalait son absence dans les exports Parquet initiaux.
 
-### Organisation du stockage
+Voir [docs/methodology.md](docs/methodology.md).
 
-**MongoDB Atlas**
+## Avancement du projet
+| Lot | Intitulé | Statut |
+|---|---|---|
+| 01 | Cadrage et collecte des données | Terminé |
+| 02 | Architecture et ingestion | Terminé |
+| 03 | Traitements PySpark et jointures spatiales | Terminé |
+| 04 | Modélisation dimensionnelle et export Parquet | Terminé |
+| 05 | Databricks et tables Delta | Terminé |
+| 06 | Connexion Power BI et dashboards | Terminé |
+| 07 | Analyses complémentaires et exploitation SIG | À finaliser / à confirmer |
+| 08 | Documentation et soutenance | À faire |
 
-Une base de données nommée `observatoire_mobilite_paris` a été créée avec quatre collections :
+Voir [docs/roadmap.md](docs/roadmap.md).
 
-| Collection | Documents |
-|---|---:|
-| `referentiel_routier` | 3 348 |
-| `chantiers_a_paris` | 5 602 |
-| `chantiers_perturbants` | 87 |
-| `evenements_circulation` | 99 |
-
-**Google Drive**
-
-Les données volumineuses de circulation ont été conservées au format Parquet afin de faciliter leur lecture et leur traitement avec Spark.
-
-Le répertoire principal du projet est :
-
+## Organisation du dépôt
 ```text
-Projet_BigData_Mobilite_Paris/
-│
-├── 01_DONNEES_BRUTES/
-│   └── Comptages_routiers/
-│       └── comptages_routiers_complet.parquet
-│
-└── 02_DONNEES_TRANSFORMEES/
-    ├── FACT_TRAFFIC/
-    ├── DIM_TRONCON/
-    ├── DIM_DATE/
-    ├── DIM_CHANTIER_PARIS/
-    ├── DIM_CHANTIER_PERTURBANT/
-    ├── DIM_EVENEMENT/
-    ├── BRIDGE_TRAFIC_CHANTIERS/
-    ├── BRIDGE_TRAFIC_CHANTIERS_PERTURBANTS/
-    └── BRIDGE_TRAFIC_EVENEMENTS/
+.
+├── databricks/       # Documentation Databricks et requêtes SQL de contrôle
+├── data/             # Emplacements documentés ; données réelles non versionnées
+├── docs/             # Architecture, sources, modèle et méthodologie
+├── notebooks/        # Notebooks réels Python / PySpark à intégrer
+├── powerbi/          # Documentation du modèle et des dashboards
+├── sig/              # Travaux Folium et QGIS
+├── src/              # Code Python organisé par responsabilité
+└── tests/            # Tests et contrôles à développer
 ```
 
-Le choix de séparer MongoDB et Parquet permet d'adapter le stockage à la nature et au volume des données.
+## Démarrage et contribution
+Les traitements ont été exécutés dans Google Colab et Databricks. Les notebooks et scripts réellement utilisés doivent être ajoutés au dépôt après retrait des sorties volumineuses, données sensibles et secrets. Voir [docs/installation.md](docs/installation.md) et [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Les identifiants et mots de passe de connexion à MongoDB sont gérés séparément, notamment au moyen des secrets de Google Colab, et ne doivent pas être publiés dans le dépôt GitHub.
+## Confidentialité
+- Ne jamais committer de mot de passe, token, chaîne de connexion ou fichier `.env`.
+- Ne pas versionner les données brutes, les fichiers Parquet volumineux, les bases locales ou les données géographiques sensibles.
+- Les exports Power BI doivent être vérifiés avant publication.
+- Ne publier que des extraits de données autorisés, anonymisés et de petite taille.
 
-## 4. Préparation et nettoyage des données
+**Technologies :** Python · PySpark · MongoDB Atlas · Google Colab · Google Drive · PyArrow · Shapely · STRtree · Parquet · Databricks · Delta Lake · Power BI · Folium · QGIS.
 
-Les données ont été chargées dans l'environnement Google Colab, puis préparées à l'aide de PySpark.
-
-Les principales opérations réalisées sont :
-
-- Chargement des fichiers Parquet depuis Google Drive.
-- Connexion à MongoDB Atlas et récupération des collections.
-- Vérification des schémas et des types de données.
-- Contrôle des valeurs nulles et des doublons.
-- Vérification des identifiants des tronçons routiers.
-- Contrôle des dates et des périodes de mesure.
-- Vérification de la cohérence des géométries.
-- Création et vérification des clés métier.
-
-### Contrôle qualité des mesures de circulation
-
-La table de mesures contient 29 190 336 enregistrements.
-
-Les principaux contrôles ont montré :
-
-| Indicateur | Résultat |
-|---|---:|
-| Nombre de mesures | 29 190 336 |
-| Identifiants de mesure distincts | 29 190 336 |
-| Tronçons distincts | 2 988 |
-| Horodatages distincts | 9 803 |
-| Valeurs `q` manquantes | 45,43 % |
-| Valeurs `k` manquantes | 42,85 % |
-| Géométries manquantes | Environ 1,10 % |
-
-Les valeurs manquantes de débit (`q`) et de densité (`k`) ont été conservées. Elles n'ont pas été remplacées par zéro afin de ne pas introduire de biais dans les analyses.
-
-Les états de circulation ont également été contrôlés :
-
-| État du trafic | Nombre de mesures |
-|---|---:|
-| Fluide | 14 522 408 |
-| Inconnu | 12 507 781 |
-| Pré-saturé | 1 404 437 |
-| Saturé | 545 571 |
-| Bloqué | 210 128 |
-| Non renseigné | 11 |
-
-## 5. Traitement des données géographiques
-
-Une attention particulière a été portée à la préparation des géométries.
-
-Les opérations réalisées comprennent :
-
-- Extraction des géométries à partir des structures GeoJSON.
-- Normalisation des géométries des routes, chantiers et événements.
-- Extraction des coordonnées géographiques.
-- Vérification des géométries manquantes ou invalides.
-- Transformation des coordonnées vers le système de référence Lambert 93 (EPSG:2154) pour les calculs métriques.
-- Indexation spatiale avec STRtree pour accélérer les recherches d'intersections.
-
-Les coordonnées des sources géographiques sont exploitées en WGS84 avant leur transformation pour les calculs spatiaux.
-
-## 6. Enrichissement des données par jointures spatiales et temporelles
-
-Cette étape consiste à associer les mesures de circulation aux tronçons routiers, aux chantiers et aux événements.
-
-### 6.1 Rattachement des mesures au référentiel routier
-
-Une jointure a été réalisée entre les mesures de circulation et le référentiel des tronçons routiers.
-
-Résultats :
-- 2 988 tronçons distincts dans les mesures de trafic.
-- 2 950 tronçons retrouvés dans le référentiel.
-- 38 tronçons non retrouvés.
-- 28 897 180 mesures disposant de coordonnées géographiques, soit environ 99 % des mesures.
-
-Les mesures non géolocalisées ont été conservées dans la table de faits.
-
-### 6.2 Association avec les chantiers à Paris
-
-Une jointure spatiale a été réalisée entre les géométries des tronçons routiers et les emprises des chantiers.
-
-Une seconde étape temporelle a permis de rapprocher les associations des périodes de mesure du trafic et des dates des chantiers.
-
-Résultats :
-
-| Indicateur | Résultat |
-|---|---:|
-| Correspondances spatiales initiales | 354 |
-| Correspondances compatibles temporellement | 332 |
-| Tronçons concernés par les correspondances temporelles | 245 |
-| Chantiers concernés par les correspondances temporelles | 248 |
-| Associations entre mesures et chantiers | 852 867 |
-| Mesures distinctes concernées | 671 663 |
-
-La longueur d'intersection entre les tronçons routiers et les emprises a également été calculée.
-
-### 6.3 Association avec les chantiers perturbants
-
-Les géométries des chantiers perturbants ont été normalisées avant leur rapprochement avec les tronçons routiers.
-
-Les dates ont également été contrôlées afin d'exclure les associations présentant des périodes incohérentes.
-
-Résultats :
-
-| Indicateur | Résultat |
-|---|---:|
-| Correspondances spatiales | 70 |
-| Correspondances compatibles temporellement | 60 |
-| Chantiers concernés | 25 |
-| Tronçons concernés | 58 |
-| Associations entre mesures et chantiers | 225 476 |
-
-### 6.4 Association avec les événements de circulation
-
-Les événements ont été traités à partir de leurs polylignes géographiques.
-
-Les coordonnées ont été normalisées afin de construire des géométries de type LineString et de les comparer aux géométries des tronçons routiers.
-
-Une difficulté technique liée à de très légers écarts numériques a été rencontrée pour certaines intersections.
-
-Une tolérance technique de 1 millimètre a été utilisée pour récupérer les quasi-intersections. Il s'agit d'une correction numérique et non d'un tampon opérationnel autour des routes.
-
-Trois types de relations spatiales ont été conservés :
-- Intersection ponctuelle.
-- Quasi-intersection technique.
-- Intersection linéaire.
-
-Résultats :
-
-| Indicateur | Résultat |
-|---|---:|
-| Associations spatiales complètes | 281 |
-| Événements concernés | 98 |
-| Tronçons concernés | 201 |
-| Associations entre mesures et événements | 195 288 |
-| Mesures distinctes concernées | 155 186 |
-
-## 7. Construction du modèle de données
-
-À l'issue des traitements, un modèle dimensionnel a été construit pour organiser les données et faciliter leur exploitation analytique.
-
-Il repose sur une table de faits, cinq dimensions et trois tables de liaison.
-
-### 7.1 Table de faits : FACT_TRAFFIC
-
-La table `FACT_TRAFFIC` constitue la table centrale du modèle.
-
-Elle contient 29 190 336 lignes et 17 colonnes.
-
-Principaux champs :
-
-| Champ | Description |
-|---|---|
-| `cle_mesure` | Identifiant unique de la mesure |
-| `iu_ac` | Identifiant du tronçon routier |
-| `libelle` | Libellé du tronçon |
-| `t_1h` | Date et heure de la mesure |
-| `date_mesure` | Date de la mesure |
-| `q` | Débit de circulation |
-| `k` | Densité de circulation |
-| `etat_trafic` | État du trafic |
-| `etat_barre` | État de la barre de circulation |
-| `longitude`, `latitude` | Coordonnées du tronçon |
-| `libelle_ref` | Libellé issu du référentiel routier |
-| `nb_emprises_paris_associees` | Nombre d'emprises de chantiers associées |
-| `presence_emprise_paris` | Indicateur de présence d'une emprise |
-| `cle_date` | Clé de rattachement à la dimension date |
-| `annee`, `mois` | Attributs temporels |
-
-La clé `cle_mesure` a été contrôlée : les 29 190 336 identifiants sont distincts et aucune valeur nulle n'a été détectée.
-
-### 7.2 Dimensions
-
-| Dimension | Nombre de lignes | Description |
-|---|---:|---|
-| `DIM_TRONCON` | 3 348 | Référentiel des tronçons et géométries routières |
-| `DIM_DATE` | 424 | Calendrier et attributs temporels |
-| `DIM_CHANTIER_PARIS` | 5 602 | Informations descriptives des chantiers parisiens |
-| `DIM_CHANTIER_PERTURBANT` | 87 | Informations sur les chantiers perturbants |
-| `DIM_EVENEMENT` | 99 | Informations sur les événements de circulation |
-
-La dimension date contient 423 dates calendaires, complétées par une clé technique `0` pour les dates inconnues.
-
-### 7.3 Tables de liaison
-
-Les tables de liaison permettent de gérer les relations multiples entre les mesures de circulation et les perturbations urbaines.
-
-| Table | Nombre de lignes | Description |
-|---|---:|---|
-| `BRIDGE_TRAFIC_CHANTIERS` | 852 867 | Associations trafic / chantiers parisiens |
-| `BRIDGE_TRAFIC_CHANTIERS_PERTURBANTS` | 225 476 | Associations trafic / chantiers perturbants |
-| `BRIDGE_TRAFIC_EVENEMENTS` | 195 288 | Associations trafic / événements |
-
-Ces tables permettent de conserver plusieurs associations pour une même mesure sans dupliquer les enregistrements dans la table de faits.
-
-## 8. Exportation et validation des tables
-
-Les tables transformées ont été exportées au format Parquet dans Google Drive, dans le répertoire `02_DONNEES_TRANSFORMEES`.
-
-Les opérations de validation ont porté sur :
-- La présence des répertoires et des fichiers Parquet.
-- La présence du fichier `_SUCCESS`.
-- Le rechargement des tables avec Spark.
-- La vérification des nombres de lignes.
-- Le contrôle des clés et de la structure des tables.
-- La vérification des volumes exportés.
-
-### Résultats des exports
-
-| Table | Nombre de lignes | Taille approximative |
-|---|---:|---:|
-| `FACT_TRAFFIC` | 29 190 336 | 461,87 Mo |
-| `DIM_TRONCON` | 3 348 | 0,32 Mo |
-| `DIM_DATE` | 424 | 0,01 Mo |
-| `DIM_CHANTIER_PARIS` | 5 602 | 1,06 Mo |
-| `DIM_CHANTIER_PERTURBANT` | 87 | 0,04 Mo |
-| `DIM_EVENEMENT` | 99 | 0,02 Mo |
-| `BRIDGE_TRAFIC_CHANTIERS` | 852 867 | Export validé |
-| `BRIDGE_TRAFIC_CHANTIERS_PERTURBANTS` | 225 476 | Export validé |
-| `BRIDGE_TRAFIC_EVENEMENTS` | 195 288 | Export validé |
-
-Les neuf tables ont été exportées, rechargées et contrôlées avec succès.
-
-## 9. Limites méthodologiques et points de vigilance
-
-Plusieurs précautions doivent être prises en compte lors de l'exploitation des résultats.
-
-| Sujet | Limite ou précaution |
-|---|---|
-| Valeurs manquantes de `q` et `k` | Ne pas les remplacer par zéro. |
-| Chantiers à Paris | Le jeu de données représente un état courant des emprises et ne constitue pas un historique exhaustif des chantiers terminés. |
-| Chantiers perturbants | Le jeu de données n'est pas exhaustif et concerne principalement certains travaux sur les axes routiers. |
-| Événements de circulation | La couverture historique dépend des données disponibles au moment de l'extraction. |
-| Jointures spatiales | Une intersection ou une proximité géographique ne démontre pas à elle seule une causalité sur la congestion. |
-| Tables de liaison | Une même mesure pouvant être associée à plusieurs chantiers ou événements, il faut éviter les doubles comptages dans les agrégations. |
-
-**Point technique restant à finaliser :** les trois tables de liaison ont été exportées sans la colonne `cle_date`. L'ajout de cette clé est prévu, mais n'a pas encore été effectué.
-
-## 10. Bilan de la préparation des données
-
-La chaîne de traitement mise en place couvre les principales étapes d'un projet Big Data :
-
-1. Extraction des données depuis les API Paris Open Data.
-2. Injection des référentiels et événements dans MongoDB Atlas.
-3. Stockage des mesures volumineuses au format Parquet.
-4. Chargement des données dans PySpark.
-5. Nettoyage et contrôle de qualité.
-6. Normalisation des données géographiques.
-7. Réalisation des jointures spatiales et temporelles.
-8. Construction de la table de faits et des dimensions.
-9. Création des tables de liaison.
-10. Exportation et validation des tables transformées.
-
-Cette phase a permis de constituer une base de données structurée, enrichie et exploitable pour les prochaines étapes du projet.
-
-## 11. Prochaines étapes
-
-Les travaux à poursuivre sont les suivants :
-
-- Ajouter la clé `cle_date` aux trois tables de liaison et valider les nouveaux exports.
-- Poursuivre l'analyse exploratoire des mesures de circulation.
-- Réaliser des visualisations avec Python et Folium.
-- Construire les tableaux de bord analytiques avec Power BI.
-- Exploiter les données géographiques avec QGIS.
-- Étudier les relations entre les niveaux de trafic et les perturbations urbaines.
-- Envisager des analyses statistiques et des modèles prédictifs selon la qualité et la disponibilité des données.
-
----
-
-**Projet réalisé avec Python, PySpark, MongoDB Atlas, Google Colab, Google Drive, PyArrow et Shapely.**
-
-*Données issues de la plateforme Paris Open Data.*
+**Sources :** Paris Open Data.
