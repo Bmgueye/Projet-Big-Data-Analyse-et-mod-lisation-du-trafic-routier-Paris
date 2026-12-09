@@ -15,6 +15,17 @@ Ce projet exploite les données ouvertes de la Ville de Paris pour analyser la c
 - Connecter Power BI à Databricks et exploiter le modèle pour réaliser les tableaux de bord.
 - Compléter la valorisation géographique avec Folium et QGIS.
 
+
+
+## Documentation du projet
+
+- [Contexte du projet et analyses prévues](docs/contexte-et-analyses.md) — contexte métier, problématique, objectifs, périmètre des données et axes d'analyse.
+- [Gestion de projet avec Trello](docs/gestion-de-projet-trello.md) — organisation Kanban, huit lots, statuts, étiquettes et règles de suivi.
+- [Architecture technique](docs/architecture.md) — architecture de stockage et de traitement en six étapes.
+- [Modèle dimensionnel](docs/data_model.md) — table de faits, dimensions et tables de liaison.
+- [Méthodologie et limites](docs/methodology.md) — contrôles qualité, jointures et précautions d'interprétation.
+- [Feuille de route](docs/roadmap.md) — état d'avancement et travaux restant à finaliser.
+
 ## Architecture technique en six étapes
 1. **Sources :** cinq jeux de données Paris Open Data accessibles par API.
 2. **Extraction et stockage :** Python pour l'extraction ; MongoDB Atlas pour les référentiels, chantiers et événements ; Google Drive pour les données volumineuses au format Parquet.
