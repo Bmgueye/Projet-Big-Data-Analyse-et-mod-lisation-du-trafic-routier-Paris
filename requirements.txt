@@ -1,0 +1,9 @@
+# Dépendances indicatives pour les travaux Python locaux et SIG.
+# Adapter les versions à l'environnement Colab/Databricks réellement utilisé.
+pandas
+pyarrow
+shapely
+folium
+geopandas
+python-dotenv
+pytest
