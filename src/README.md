@@ -7,4 +7,4 @@ Organiser progressivement les scripts réutilisables par responsabilité :
 - `geospatial/` : fonctions géométriques et jointures spatiales ;
 - `utils/` : fonctions communes et configuration.
 
-Ajouter uniquement le code réellement utilisé ou testé. Documenter les paramètres attendus et ne jamais coder de secret en dur.
+
