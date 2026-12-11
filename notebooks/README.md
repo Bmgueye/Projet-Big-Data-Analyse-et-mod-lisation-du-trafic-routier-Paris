@@ -14,4 +14,4 @@ Avant de publier un notebook :
 - remplacer les chemins locaux personnels par des paramètres ;
 - préciser les dépendances et l'environnement d'exécution.
 
-Ne pas créer de notebooks fictifs pour représenter des traitements non disponibles.
+
